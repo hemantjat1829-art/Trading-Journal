@@ -13,6 +13,9 @@ from __future__ import annotations
 import datetime as dt
 import io
 import secrets
+from dotenv import load_dotenv
+
+load_dotenv()
 
 import bcrypt
 import jwt
@@ -25,6 +28,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Numeric, String, UniqueConstraint, create_engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from sqlalchemy.pool import StaticPool
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from importer import DEFAULT_TZ, daily_stats, parse_quotex_csv, summary
@@ -102,35 +108,63 @@ def records(df: pd.DataFrame) -> list[dict]:
     return df.astype(object).where(df.notna(), None).to_dict("records")
 
 
-def check_filters(account_type: str, currency: str) -> tuple[str, str]:
-    if account_type not in ("live", "demo"):
-        raise HTTPException(422, "account_type must be 'live' or 'demo'")
-    if len(currency) != 3 or not currency.isalpha():
-        raise HTTPException(422, "currency must be a 3-letter code")
-    return account_type, currency.upper()
-
 
 def create_app(database_url: str | None = None) -> FastAPI:
-    url = database_url or os.environ.get("DATABASE_URL", "sqlite:///journal.db")
+
+    url = database_url or os.environ.get("DATABASE_URL")
+
+    if not url:
+        raise RuntimeError("DATABASE_URL is not configured")
+
+    if url.startswith("postgresql://"):
+        url = url.replace(
+            "postgresql://",
+            "postgresql+psycopg://",
+            1
+        )
+
     kw: dict = {}
+
     if url.startswith("sqlite"):
         kw["connect_args"] = {"check_same_thread": False}
+
         if url in ("sqlite://", "sqlite:///:memory:"):
             kw["poolclass"] = StaticPool
-    engine = create_engine(url, **kw)
+
+    engine = create_engine(
+        url,
+        pool_pre_ping=True,
+        **kw
+    )
+
     Base.metadata.create_all(engine)
-    make_session = sessionmaker(engine, expire_on_commit=False)
+
+    make_session = sessionmaker(
+        engine,
+        expire_on_commit=False
+    )
+
     secret = os.environ.get("JWT_SECRET") or secrets.token_hex(32)
     admin_token = os.environ.get("ADMIN_TOKEN")
 
     app = FastAPI(title="Quotex affiliate journal")
-    origins = [o for o in os.environ.get("CORS_ORIGINS", "").split(",") if o]
+
+    origins = [
+        o for o in os.environ.get("CORS_ORIGINS", "").split(",") if o
+    ]
+
     if origins:
-        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["*"],
+            allow_headers=["*"]
+        )
 
     def get_db():
         with make_session() as db:
             yield db
+
 
     def token_for(user: User) -> str:
         exp = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=7)
