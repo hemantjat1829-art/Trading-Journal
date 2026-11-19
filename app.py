@@ -20,6 +20,7 @@ load_dotenv()
 import bcrypt
 import jwt
 import os
+
 import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,6 +33,7 @@ from sqlalchemy.pool import StaticPool
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+from sqlalchemy import text
 
 from importer import DEFAULT_TZ, daily_stats, parse_quotex_csv, summary
 from fastapi.responses import FileResponse
@@ -209,9 +211,29 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return FileResponse(
             Path(__file__).parent / "static" / "dashboard.html"
         )
-    @app.get("/api/health")
-    def health():
-        return {"ok": True}
+    
+
+    @app.get("/api/health/db")
+    def database_health(db: Session = Depends(get_db)):
+        try:
+            database_name = db.execute(
+                text("SELECT current_database()")
+            ).scalar_one()
+
+            return {
+                "ok": True,
+                "database": "PostgreSQL",
+                "connected": True,
+                "database_name": database_name
+            }
+
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Database connection failed"
+            )
+
+
 
     @app.post("/api/signup", status_code=201)
     def signup(body: SignupIn, db: Session = Depends(get_db)):
