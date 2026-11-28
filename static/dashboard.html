@@ -49,6 +49,77 @@ footer{color:var(--mute);font-size:12px;margin:22px 0}
 .table-scroll{overflow-x:auto}
 .metric-note{font-size:12px;color:var(--mute);margin-top:8px}
 
+
+/* Premium dark fintech background */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(45, 91, 160, 0.20), transparent 48%),
+    radial-gradient(ellipse at 100% 100%, rgba(30, 65, 120, 0.12), transparent 45%),
+    linear-gradient(145deg, #080d18 0%, #0c1422 48%, #080d18 100%);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.auth {
+  max-width: 420px;
+  margin: 7vh auto 0;
+}
+
+.auth.card {
+  background: rgba(20, 29, 45, 0.88);
+  border: 1px solid rgba(112, 145, 190, 0.20);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(18px);
+}
+
+
+/* Clean single-card Clerk login layout */
+#auth.card.auth {
+  max-width: 440px;
+  width: 100%;
+  margin: 12vh auto 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#auth > h1,
+#auth > p.msg:not(.err) {
+  display: none;
+}
+
+#clerkAuth {
+  width: 100%;
+  margin: 0 auto;
+}
+
+#auth #authErr {
+  text-align: center;
+  margin-top: 12px;
+}
+
+@media (max-width: 520px) {
+  #auth.card.auth {
+    margin-top: 5vh;
+    padding: 0 12px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -56,37 +127,38 @@ footer{color:var(--mute);font-size:12px;margin:22px 0}
 
 <section id="auth" class="card auth" hidden>
   <h1 class="appName"></h1>
-  <p class="msg" id="authSub"></p>
-  <form id="authForm">
-    <label class="field" for="email">Email</label>
-    <input id="email" type="email" autocomplete="email">
-    <label class="field" for="pw">Password (8 or more characters)</label>
-    <input id="pw" type="password" maxlength="72" autocomplete="current-password">
-    <div id="signupOnly" hidden>
-      <label class="field" for="tid">Your Quotex ID (the number on your Quotex account page)</label>
-      <input id="tid" inputmode="numeric" maxlength="15">
-      <label class="row" style="margin-top:14px"><input id="consent" type="checkbox">
-        <span class="msg" style="margin:0">I agree that the trade history I upload is stored to show me my statistics.</span></label>
-    </div>
-    <p class="msg err" id="authErr"></p>
-    <div class="row" style="margin-top:12px">
-      <button class="primary" id="authBtn">Log in</button>
-      <button type="button" id="toggle">Create an account</button>
-    </div>
+  <p class="msg">Sign in or create your account securely with Clerk.</p>
+  <div id="clerkAuth"></div>
+  <p class="msg err" id="authErr"></p>
+</section>
+
+<section id="onboarding" class="card auth" hidden>
+  <h1>Set up your journal</h1>
+  <p class="msg">Your Clerk account is signed in. Confirm your timezone and consent to storing the trade records you upload.</p>
+  <form id="onboardingForm">
+    <label class="field" for="timezone">Your trading timezone</label>
+    <input id="timezone" value="Asia/Kolkata" maxlength="64" required>
+    <label class="row" style="margin-top:14px"><input id="onboardingConsent" type="checkbox" required>
+      <span class="msg" style="margin:0">I agree that my uploaded trade history is stored to calculate my statistics.</span></label>
+    <p class="msg err" id="onboardingErr"></p>
+    <button class="primary" style="margin-top:12px">Continue</button>
   </form>
 </section>
 
 <section id="app" hidden>
   <header>
     <h1 class="appName"></h1>
-    <div class="row"><span class="msg" id="who" style="margin:0"></span><button id="logout">Log out</button></div>
+    <div class="row"><span class="msg" id="who" style="margin:0"></span><div id="clerkUserButton"></div><button id="logout">Log out</button></div>
   </header>
 
   <section id="gate" class="card" hidden>
     <h2>Access is for traders who joined Quotex through our link</h2>
-    <p>We could not find your Quotex ID under our affiliate link yet. New sign-ups can take a little while to appear.
-       If you registered through our link and still see this, please contact us.</p>
-    <button id="recheck">Check again</button>
+    <p id="verificationStatus">Request verification with the Quotex ID registered through our affiliate link. An administrator will confirm it against the partner report.</p>
+    <form id="verificationForm" class="row">
+      <input id="verificationTraderId" inputmode="numeric" pattern="[0-9]{4,15}" maxlength="15" placeholder="Your Quotex ID" required>
+      <button class="primary">Request verification</button>
+    </form>
+    <p class="msg" id="verificationMsg"></p>
   </section>
 
   <section id="main" hidden>
@@ -141,14 +213,14 @@ footer{color:var(--mute);font-size:12px;margin:22px 0}
     </div>
 
     <div class="card">
-      <h2>Trading frequency — best and quietest periods</h2>
+      <h2>Trading frequency Ã¢â‚¬â€ best and quietest periods</h2>
       <div class="stats" id="frequencyStats"></div>
       <p class="metric-note" id="frequencyNote"></p>
     </div>
 
     <div class="card">
       <h2>Pair-wise performance</h2>
-      <p class="msg" id="pairStatus">Loading pair-wise statistics…</p>
+      <p class="msg" id="pairStatus">Loading pair-wise statisticsÃ¢â‚¬Â¦</p>
       <div class="table-scroll">
         <table class="analytics-table">
           <thead><tr><th>Pair</th><th>Net P&amp;L</th><th>Trades</th><th>Wins</th><th>Losses</th><th>Accuracy</th></tr></thead>
@@ -207,6 +279,7 @@ footer{color:var(--mute);font-size:12px;margin:22px 0}
 <footer>This journal only tracks the trade history you upload. It is not financial advice, and binary options trading carries a high risk of losing money.</footer>
 </div>
 
+<script src="/static/clerk-client.js"></script>
 <script>
 const APP_NAME = "Trading Journal";           // rename to your own brand
 const $ = id => document.getElementById(id);
@@ -218,8 +291,7 @@ const MESSAGES = {
   file_too_large: "That file is too large.",
   another_upload_in_progress: "An upload is already running. Try again in a moment."
 };
-let token = localStorage.getItem("token");
-let days = [], month = null, signup = false;
+let days = [], month = null, authClient = null;
 
 document.title = APP_NAME;
 document.querySelectorAll(".appName").forEach(e => e.textContent = APP_NAME);
@@ -232,22 +304,10 @@ function errText(body) {
 }
 
 async function api(path, opts = {}) {
-  const headers = token ? { Authorization: "Bearer " + token } : {};
-  const r = await fetch(path, { ...opts, headers });
-  let body = null;
-  try { body = await r.json(); } catch (e) {}
-  if (r.status === 401 && token && !path.startsWith("/api/login")) logout();
-  if (!r.ok) throw Object.assign(new Error(errText(body)), { status: r.status });
-  return body;
+  try { return await authClient.api(path, opts); }
+  catch (error) { throw Object.assign(error, { message: MESSAGES[error.message] || error.message }); }
 }
-const post = (path, data) => api(path, { method: "POST", headers: {}, body: data });
-async function postJson(path, obj) {
-  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) });
-  let body = null;
-  try { body = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(errText(body));
-  return body;
-}
+const post = (path, data) => api(path, { method: "POST", body: data });
 
 function money(v) {
   const cur = ($("cur").value || "INR").trim().toUpperCase();
@@ -256,53 +316,124 @@ function money(v) {
 }
 
 /* ---------- login / signup ---------- */
-function setMode(isSignup) {
-  signup = isSignup;
-  $("signupOnly").hidden = !signup;
-  $("authBtn").textContent = signup ? "Sign up" : "Log in";
-  $("toggle").textContent = signup ? "I already have an account" : "Create an account";
-  $("authSub").textContent = signup ? "Sign up with the Quotex ID you registered with." : "Log in to see your trading stats.";
-  $("pw").autocomplete = signup ? "new-password" : "current-password";
-  $("authErr").textContent = "";
-}
-$("toggle").onclick = () => setMode(!signup);
 
-$("authForm").onsubmit = async e => {
-  e.preventDefault();
+/* ---------- Clerk authentication ---------- */
+
+async function showSignedOut() {
+  $("app").hidden = true;
+  $("onboarding").hidden = true;
+  $("auth").hidden = false;
+
   $("authErr").textContent = "";
-  const email = $("email").value.trim(), password = $("pw").value;
+
+  authClient.mountSignIn($("clerkAuth"));
+}
+
+async function handleAuthState() {
+  if (!authClient) return;
+
+  const clerk = authClient.clerk;
+
+  if (!clerk.user) {
+    await showSignedOut();
+    return;
+  }
+
+  $("auth").hidden = true;
+  $("onboarding").hidden = true;
+  $("app").hidden = true;
+
+  authClient.mountUserButton($("clerkUserButton"));
+
   try {
-    let res;
-    if (signup) {
-      const tid = $("tid").value.trim();
-      if (!/^\d{4,15}$/.test(tid)) throw new Error("Your Quotex ID should be a number (4 to 15 digits).");
-      if (password.length < 8) throw new Error("Use a password of at least 8 characters.");
-      res = await postJson("/api/signup", { email, password, quotex_trader_id: tid, consent: $("consent").checked });
-    } else {
-      res = await postJson("/api/login", { email, password });
-    }
-    token = res.token;
-    localStorage.setItem("token", token);
-    $("pw").value = "";
+    await api("/api/me");
     await start();
-  } catch (err) { $("authErr").textContent = err.message; }
+  } catch (error) {
+    if (error.status === 404) {
+      $("onboarding").hidden = false;
+      $("onboardingErr").textContent = "";
+    } else {
+      $("auth").hidden = false;
+      $("authErr").textContent = error.message;
+    }
+  }
+}
+
+// Submit new-user onboarding
+$("onboardingForm").onsubmit = async event => {
+  event.preventDefault();
+
+  const errorBox = $("onboardingErr");
+  errorBox.textContent = "";
+
+  try {
+    await api("/api/onboarding", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        consent: $("onboardingConsent").checked,
+        timezone: $("timezone").value.trim()
+      })
+    });
+
+    $("onboarding").hidden = true;
+    await start();
+
+  } catch (error) {
+    errorBox.textContent = error.message;
+  }
 };
 
-function logout() {
-  token = null; localStorage.removeItem("token"); days = [];
-  $("app").hidden = true; $("auth").hidden = false; setMode(false);
+// Clerk logout
+$("logout").onclick = async () => {
+  try {
+    await authClient.clerk.signOut();
+    days = [];
+    month = null;
+    $("app").hidden = true;
+    $("onboarding").hidden = true;
+    await showSignedOut();
+  } catch (error) {
+    $("authErr").textContent = error.message;
+  }
+};
+
+// Initialize Clerk
+async function initializeClerk() {
+  try {
+    authClient = await window.TradingJournalAuth;
+
+    const clerk = authClient.clerk;
+
+    clerk.addListener(() => {
+      handleAuthState().catch(error => {
+        $("authErr").textContent = error.message;
+      });
+    });
+
+    await handleAuthState();
+
+  } catch (error) {
+    $("auth").hidden = false;
+    $("app").hidden = true;
+    $("onboarding").hidden = true;
+    $("authErr").textContent =
+      "Unable to initialize Clerk: " + error.message;
+  }
 }
-$("logout").onclick = logout;
 
 /* ---------- loading data ---------- */
 async function start() {
   const me = await api("/api/me");
+  if (me.role === 'admin') { window.location.href = '/admin'; return; }
   $("auth").hidden = true; $("app").hidden = false;
-  $("who").textContent = me.email + " · Quotex ID " + me.quotex_trader_id;
+  $("who").textContent = me.email + " Ã‚Â· Quotex ID " + me.quotex_trader_id;
   $("gate").hidden = me.verified; $("main").hidden = !me.verified;
   if (me.verified) await refresh();
 }
-$("recheck").onclick = () => start().catch(() => {});
+
 
 async function refresh() {
   const q = "account_type=" + $("acct").value + "&currency=" + encodeURIComponent($("cur").value.trim());
@@ -341,7 +472,7 @@ function renderStats(s) {
   const box = $("stats"); box.replaceChildren();
   $("noData").hidden = s.trades > 0;
   if (!s.trades) return;
-  const pct = v => v == null ? "–" : v + "%";
+  const pct = v => v == null ? "Ã¢â‚¬â€œ" : v + "%";
   box.append(
     card("Net P&L", money(s.net_pnl), s.net_pnl > 0 ? "pos" : s.net_pnl < 0 ? "neg" : ""),
     card("Accuracy (" + s.wins + " W / " + s.losses + " L" + (s.draws ? " / " + s.draws + " D" : "") + ")", pct(s.accuracy_pct)),
@@ -420,24 +551,24 @@ function renderAdvanced() {
     card("Total trades",String(totalTrades)),
     card("Winning trades",String(wins),"pos"),
     card("Losing trades",String(losses),"neg"),
-    card("Accuracy",wins+losses?((wins/(wins+losses))*100).toFixed(2)+"%":"–")
+    card("Accuracy",wins+losses?((wins/(wins+losses))*100).toFixed(2)+"%":"Ã¢â‚¬â€œ")
   );
   $("frequencyStats").replaceChildren(
-    card("Most trades in a day",busiest?busiest.trades+" trades":"–"),
-    card("Busiest day",busiest?busiest.day:"–"),
-    card("Fewest trades in an active day",quietest?quietest.trades+" trades":"–"),
-    card("Quietest active day",quietest?quietest.day:"–")
+    card("Most trades in a day",busiest?busiest.trades+" trades":"Ã¢â‚¬â€œ"),
+    card("Busiest day",busiest?busiest.day:"Ã¢â‚¬â€œ"),
+    card("Fewest trades in an active day",quietest?quietest.trades+" trades":"Ã¢â‚¬â€œ"),
+    card("Quietest active day",quietest?quietest.day:"Ã¢â‚¬â€œ")
   );
   const monthRows=aggregateRows(chosen,"month");
   const maxMonth=[...monthRows].sort((a,b)=>b.trades-a.trades)[0];
   const minMonth=[...monthRows].filter(r=>r.trades>0).sort((a,b)=>a.trades-b.trades)[0];
   $("frequencyNote").textContent = maxMonth
-    ? "Within "+(year||"all years")+", busiest month: "+maxMonth.period+" ("+maxMonth.trades+" trades); quietest active month: "+(minMonth?minMonth.period+" ("+minMonth.trades+" trades)":"–")+"."
+    ? "Within "+(year||"all years")+", busiest month: "+maxMonth.period+" ("+maxMonth.trades+" trades); quietest active month: "+(minMonth?minMonth.period+" ("+minMonth.trades+" trades)":"Ã¢â‚¬â€œ")+"."
     : "Upload trades to calculate daily and monthly trading frequency.";
   $("periodTable").replaceChildren();
   rows.forEach(r=>{
     const tr=document.createElement("tr");
-    [r.period,money(r.pnl),r.trades,r.wins,r.losses,r.accuracy_pct==null?"–":r.accuracy_pct+"%"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
+    [r.period,money(r.pnl),r.trades,r.wins,r.losses,r.accuracy_pct==null?"Ã¢â‚¬â€œ":r.accuracy_pct+"%"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
     $("periodTable").append(tr);
   });
   drawBarChart("periodPnlChart",rows.map(r=>r.period),rows.map(r=>r.pnl));
@@ -448,7 +579,7 @@ async function renderPairs() {
   const body=$("pairTable"), marketBody=$("marketPairTable");
   body.replaceChildren();
   marketBody.replaceChildren();
-  $("pairStatus").textContent="Requesting pair-wise statistics…";
+  $("pairStatus").textContent="Requesting pair-wise statisticsÃ¢â‚¬Â¦";
   try {
     const q="account_type="+encodeURIComponent($("acct").value)+"&currency="+encodeURIComponent($("cur").value.trim());
     const result=await api("/api/stats/pairs?"+q);
@@ -465,17 +596,17 @@ async function renderPairs() {
       const pnl=Number(p.pnl??p.net_pnl??0),trades=Number(p.trades||0),wins=Number(p.wins||0),losses=Number(p.losses||0);
       const accuracy=p.accuracy_pct??(wins+losses?100*wins/(wins+losses):null);
       const tr=document.createElement("tr");
-      [p.pair||p.symbol||p.asset||"Unknown",money(pnl),trades,wins,losses,accuracy==null?"–":Number(accuracy).toFixed(2)+"%"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
+      [p.pair||p.symbol||p.asset||"Unknown",money(pnl),trades,wins,losses,accuracy==null?"Ã¢â‚¬â€œ":Number(accuracy).toFixed(2)+"%"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
       body.append(tr);
     });
     marketRows.forEach(p=>{
       const tr=document.createElement("tr");
-      const accuracy=p.accuracy_pct==null?"–":Number(p.accuracy_pct).toFixed(2)+"%";
+      const accuracy=p.accuracy_pct==null?"Ã¢â‚¬â€œ":Number(p.accuracy_pct).toFixed(2)+"%";
       [p.pair,p.market,money(Number(p.pnl||0)),Number(p.trades||0),Number(p.wins||0),Number(p.losses||0),accuracy,money(Number(p.avg_pnl||0))]
         .forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===1)td.className=p.market==="OTC"?"neg":"pos";tr.append(td);});
       marketBody.append(tr);
     });
-    $("pairStatus").textContent=pairs.length+" pairs found · "+marketRows.length+" pair/market breakdown rows.";
+    $("pairStatus").textContent=pairs.length+" pairs found Ã‚Â· "+marketRows.length+" pair/market breakdown rows.";
     drawBarChart("pairChart",pairs.map(p=>p.pair||p.symbol||p.asset||"Pair"),pairs.map(p=>Number(p.pnl??p.net_pnl??0)));
     drawDonut("pairDistributionChart",pairs.map(p=>Number(p.trades||0)),pairs.map(p=>p.pair||p.symbol||p.asset||"Pair"));
   } catch(err) {
@@ -491,7 +622,7 @@ function renderCal() {
   head.replaceChildren(); grid.replaceChildren();
   "SMTWTFS".split("").forEach(c => { const d = document.createElement("div"); d.className = "dow"; d.textContent = c; head.append(d); });
   $("dayInfo").textContent = "Tap a coloured day for details.";
-  if (!month) { $("monthLabel").textContent = "–"; $("monthPnl").textContent = ""; return; }
+  if (!month) { $("monthLabel").textContent = "Ã¢â‚¬â€œ"; $("monthPnl").textContent = ""; return; }
   const [y, m] = month.split("-").map(Number);
   $("monthLabel").textContent = new Date(y, m - 1, 1).toLocaleString("en-IN", { month: "long", year: "numeric" });
   const byDay = Object.fromEntries(days.map(d => [d.day, d]));
@@ -509,7 +640,7 @@ function renderCal() {
       if (d.pnl === 0) c.classList.add("flat");
       else c.style.background = "rgba(" + (d.pnl > 0 ? "31,181,122" : "229,72,77") + "," + (0.25 + 0.75 * Math.abs(d.pnl) / max) + ")";
       c.onclick = () => {
-        $("dayInfo").textContent = d.day + ": " + money(d.pnl) + " · " + d.trades + " trades · " + d.wins + " W / " + d.losses + " L · accuracy " + (d.accuracy_pct == null ? "–" : d.accuracy_pct + "%");
+        $("dayInfo").textContent = d.day + ": " + money(d.pnl) + " Ã‚Â· " + d.trades + " trades Ã‚Â· " + d.wins + " W / " + d.losses + " L Ã‚Â· accuracy " + (d.accuracy_pct == null ? "Ã¢â‚¬â€œ" : d.accuracy_pct + "%");
       };
     }
     grid.append(c);
@@ -624,14 +755,12 @@ function renderCurve() {
 
   const rangeText = pts[0].day + " to " + pts[pts.length-1].day;
   $("curveNote").textContent = mode === "daily"
-    ? rangeText + " · daily P&L shown for each trading day · total net P&L " + money(netTotal) + " · hover over points for details"
-    : rangeText + " · cumulative curve ends at " + money(finalValue) + " · hover over points for daily and cumulative details";
+    ? rangeText + " Ã‚Â· daily P&L shown for each trading day Ã‚Â· total net P&L " + money(netTotal) + " Ã‚Â· hover over points for details"
+    : rangeText + " Ã‚Â· cumulative curve ends at " + money(finalValue) + " Ã‚Â· hover over points for daily and cumulative details";
 }
 
 /* ---------- start ---------- */
-setMode(false);
-if (token) start().catch(() => { if (!token) return; $("auth").hidden = false; });
-else $("auth").hidden = false;
+initializeClerk();
 </script>
 </body>
 </html>

@@ -2,9 +2,12 @@ bcrypt==5.0.0
 fastapi==0.162.0
 httpx==0.28.1
 pandas==3.0.2
-PyJWT==2.7.0
+PyJWT>=2.9.0,<3.0.0
 pytest==9.2.0
 python-multipart==0.0.33
 SQLAlchemy==2.1.6
 uvicorn==0.54.0
-psycopg[binary]>=3.2,<4     
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.0,<2
+
+clerk-backend-api==7.1.1
