@@ -50,7 +50,11 @@
       api,
       mountSignIn(node) {
         node.replaceChildren();
-        window.Clerk.mountSignIn(node, { afterSignInUrl: "/", afterSignUpUrl: "/" });
+        window.Clerk.mountSignIn(node, { afterSignInUrl: "/", afterSignUpUrl: "/signup?complete=1" });
+      },
+      mountSignUp(node) {
+        node.replaceChildren();
+        window.Clerk.mountSignUp(node, { afterSignUpUrl: "/signup?complete=1", afterSignInUrl: "/" });
       },
       mountUserButton(node) {
         node.replaceChildren();
@@ -59,3 +63,4 @@
     };
   })();
 })();
+

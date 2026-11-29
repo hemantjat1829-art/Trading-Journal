@@ -268,7 +268,7 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def home():
-        return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
+        return FileResponse(Path(__file__).parent / "static" / "react" / "index.html")
 
     @app.get("/admin", include_in_schema=False)
     def admin_page():
@@ -482,6 +482,15 @@ def create_app(
         db.commit()
         return {"added": len(ids - existing), "already_present": len(existing)}
 
+    @app.get("/admin-dashboard", include_in_schema=False)
+    @app.get("/admin-dashboard/{path:path}", include_in_schema=False)
+    @app.get("/login", include_in_schema=False)
+    @app.get("/signup", include_in_schema=False)
+    @app.get("/analytics", include_in_schema=False)
+    @app.get("/history", include_in_schema=False)
+    @app.get("/import", include_in_schema=False)
+    def react_page():
+        return FileResponse(Path(__file__).parent / "static" / "react" / "index.html")
     return app
 
 
